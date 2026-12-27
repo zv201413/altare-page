@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altare Komari + 浏览器 配置生成器</title>
+<style>
+:root{--bg:#0b1020;--card:#121831;--ink:#e9edf7;--sub:#b7c1d9;--line:#263255;--acc:#4f7cff;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;--input-bg:#0d1430}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,var(--bg) 0%,#0e1530 100%);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+.wrap{max-width:900px;margin:32px auto;padding:0 20px 40px}
+header{display:flex;flex-direction:column;align-items:center;margin-bottom:20px;text-align:center}
+header h1{font-size:36px;margin:0 0 6px}
+header p{margin:0;font-size:14px;color:var(--sub);line-height:1.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:20px}
+h2{font-size:19px;margin:0 0 8px}
+label{display:block;margin:12px 0 4px;font-weight:600;font-size:14px}
+.hint{font-size:12px;color:var(--sub);font-weight:400}
+input,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:var(--input-bg);color:var(--ink)}
+input.err{border-color:var(--err)}
+.row{display:flex;gap:12px}.row>div{flex:1}
+button{padding:9px 18px;border:0;border-radius:8px;background:var(--acc);color:#fff;cursor:pointer;font-size:14px}
+button.ghost{background:#1a2346;color:var(--ink);border:1px solid var(--line)}
+textarea{height:230px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+textarea.cmd{height:90px}
+.warn{background:rgba(245,158,11,.12);border:1px solid var(--warn);border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:20px}
+.ok{color:var(--ok);font-size:13px;margin-left:8px}
+a{color:var(--acc)}
+</style>
+</head>
+<body><div class="wrap">
+<header><h1>🚀 Altare Generic 配置生成器</h1><p>GitHub 项目：<a href="https://github.com/zv201413/altare-page">github.com/zv201413/altare-page</a><br>适用模板：<b>Generic 容器（无 root，单分配端口）</b> · <a href="index.html">切换到 Sandbox 版 →</a><br>Komari 面板 + ttyd + Chrome 远程浏览器<br>填好下面几项，复制生成的 .env 和启动命令粘贴即可，不需要改任何 sh 脚本</p></header>
+<div class="warn">所有内容只在你的浏览器本地生成，不会上传。密码和 token 不要分享给任何人，.env 不要上传到 GitHub。</div>
+
+<section class="card"><h2>1. 端口与域名</h2>
+<label>分配端口 ALLOC_PORT <span class="hint">控制台 Network 页查看，只有一个分配端口</span></label>
+<input id="ALLOC_PORT" placeholder="例如 25629" inputmode="numeric">
+<label>面板域名 KOMARI_HOST <span class="hint">Network → Domains 添加，指向上面端口</span></label>
+<input id="KOMARI_HOST" placeholder="yourname-komari.go.tryaltare.ai">
+<label>终端域名 TTYD_HOST</label>
+<input id="TTYD_HOST" placeholder="yourname-ttyd.go.tryaltare.ai">
+<label>浏览器域名 BROWSER_HOST <span class="hint">不需要远程浏览器可留空</span></label>
+<input id="BROWSER_HOST" placeholder="yourname-browser.go.tryaltare.ai">
+<p class="hint">Altare 域名共 5 个：上面 3 个给面板/终端/浏览器，预留 2 个不要填满——1 个是系统给 SSH 的子域名（已占 1 个），1 个留作备用/以后加服务。</p>
+<label>预留域名 1 RESERVED_HOST_1 <span class="hint">可选，留空即可，不要在控制台添加</span></label>
+<input id="RESERVED_HOST_1" placeholder="留空预留">
+<label>预留域名 2 RESERVED_HOST_2 <span class="hint">可选，留空即可，不要在控制台添加</span></label>
+<input id="RESERVED_HOST_2" placeholder="留空预留">
+
+</section><section class="card"><h2>2. 登录密码</h2>
+<div class="row">
+  <div><label>面板账号 PANEL_USER</label><input id="PANEL_USER" value="admin"></div>
+  <div><label>面板密码 PANEL_PASSWORD</label><input id="PANEL_PASSWORD"></div>
+</div>
+<div class="row">
+  <div><label>终端账号 TTYD_USER</label><input id="TTYD_USER" value="admin"></div>
+  <div><label>终端密码 TTYD_PASSWORD</label><input id="TTYD_PASSWORD"></div>
+</div>
+<label>远程浏览器密码 VNC_PASSWORD <span class="hint">建议 8 位以上</span></label>
+<input id="VNC_PASSWORD">
+<p><button class="ghost" onclick="genPasswords()">随机生成全部密码</button></p>
+
+</section><section class="card"><h2>3. Komari 探针（可选）</h2>
+<p class="hint">监控本机自身。先把面板跑起来、在面板里添加节点后再回来填也可以，两项留空则不启动探针。</p>
+<label>从安装命令导入 <span class="hint">把面板给的探针安装命令整段粘贴到这里，自动识别服务器地址和密钥</span></label>
+<textarea id="AGENT_IMPORT" style="height:70px" placeholder="粘贴安装命令，例如包含 -e https://... -t 密钥 的整段"></textarea>
+<p><button class="ghost" onclick="importAgent()">识别并填入</button><span class="ok" id="importMsg"></span></p>
+<label>探针地址 AGENT_ENDPOINT</label>
+<input id="AGENT_ENDPOINT" placeholder="https://yourname-komari.go.tryaltare.ai">
+<label>探针令牌 AGENT_TOKEN</label>
+<input id="AGENT_TOKEN" placeholder="面板为该节点生成的 token">
+
+</section><section class="card"><h2>4. 浏览器选项（可选）</h2>
+<div class="row">
+  <div><label>起始页 BROWSER_START_URL</label><input id="BROWSER_START_URL" value="https://example.com"></div>
+  <div><label>分辨率 SCREEN_SIZE</label><input id="SCREEN_SIZE" value="1280x720"></div>
+</div>
+
+</section><section class="card"><h2>生成的 .env（复制到容器 .env 文件）</h2>
+<textarea id="envOut" readonly></textarea>
+<p><button onclick="copyText('envOut',this)">复制 .env</button><span class="ok" id="envMsg"></span></p>
+
+</section><section class="card"><h2>启动命令（粘贴到控制台「启动 → 命令与图像」，不要填变量页）</h2>
+<textarea id="cmdOut" class="cmd" readonly></textarea>
+<p><button onclick="copyText('cmdOut',this)">复制启动命令</button><span class="ok" id="cmdMsg"></span></p>
+<p class="hint">前提：.env / install.sh / start.sh / patch-novnc.py 已上传到容器 /home/container/。</p>
+
+</section></div>
+<script>
+const FIELDS=['ALLOC_PORT','KOMARI_HOST','TTYD_HOST','BROWSER_HOST','RESERVED_HOST_1','RESERVED_HOST_2','PANEL_USER','PANEL_PASSWORD','TTYD_USER','TTYD_PASSWORD','VNC_PASSWORD','AGENT_ENDPOINT','AGENT_TOKEN','BROWSER_START_URL','SCREEN_SIZE'];
+const $=id=>document.getElementById(id);
+function randPw(n=16){const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';const a=new Uint32Array(n);crypto.getRandomValues(a);return[...a].map(x=>c[x%c.length]).join('')}
+function genPasswords(){$('PANEL_PASSWORD').value=randPw();$('TTYD_PASSWORD').value=randPw();$('VNC_PASSWORD').value=randPw(12);render()}
+function valid(id,v){
+  if(id==='ALLOC_PORT')return /^\d{2,5}$/.test(v)&&+v>0&&+v<65536;
+  if(id.endsWith('_HOST'))return v===''||/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v);
+  if(id.endsWith('_PASSWORD'))return v.length>=8&&!/[\s#$`"'\\&;|]/.test(v);
+  if(id==='AGENT_ENDPOINT')return v===''||/^https?:\/\/[^\s&]+$/.test(v);
+  if(id==='SCREEN_SIZE')return /^\d+x\d+$/.test(v);
+  return !/[\s#$`"'\\&;|]/.test(v);
+}
+function render(){
+  const v={};let allOk=true;
+  for(const id of FIELDS){v[id]=$(id).value.trim();const ok=valid(id,v[id]);$(id).classList.toggle('err',!ok&&v[id]!=='');if(!ok)allOk=false}
+  $('envOut').value=
+`# 唯一需要你改的文件。不要上传到 GitHub。
+# 等号两边不要加空格；值不要加引号；密码不要含空格和特殊字符。
+ALLOC_PORT=${v.ALLOC_PORT}
+KOMARI_HOST=${v.KOMARI_HOST}
+TTYD_HOST=${v.TTYD_HOST}
+BROWSER_HOST=${v.BROWSER_HOST}
+# 预留域名（共5个域名额，预留2个，留空不要添加）
+RESERVED_HOST_1=${v.RESERVED_HOST_1}
+RESERVED_HOST_2=${v.RESERVED_HOST_2}
+PANEL_USER=${v.PANEL_USER}
+PANEL_PASSWORD=${v.PANEL_PASSWORD}
+TTYD_USER=${v.TTYD_USER}
+TTYD_PASSWORD=${v.TTYD_PASSWORD}
+VNC_PASSWORD=${v.VNC_PASSWORD}
+AGENT_ENDPOINT=${v.AGENT_ENDPOINT}
+AGENT_TOKEN=${v.AGENT_TOKEN}
+BROWSER_START_URL=${v.BROWSER_START_URL}
+SCREEN_SIZE=${v.SCREEN_SIZE}
+`;
+  $('cmdOut').value='cd /home/container && set -a && . ./.env && set +a && if [ -n "${AGENT_ENDPOINT:-}" ] && [ -n "${AGENT_TOKEN:-}" ]; then ( while true; do if [ -x "$HOME/.local/altare-stack/komari-agent" ]; then "$HOME/.local/altare-stack/komari-agent" -e "$AGENT_ENDPOINT" -t "$AGENT_TOKEN" --cgroup-cpu >> "$HOME/.local/altare-stack/logs/agent.log" 2>&1; fi; sleep 10; done ) & fi && bash /home/container/start.sh; sleep infinity';
+  $('envMsg').textContent=allOk?'':'有字段格式不对（标红），请修正后再复制';
+}
+async function copyText(id,btn){await navigator.clipboard.writeText($(id).value);const t=btn.textContent;btn.textContent='已复制';setTimeout(()=>btn.textContent=t,1500)}
+function importAgent(){
+  const t=$('AGENT_IMPORT').value;
+  const ep=t.match(/(?:-e|--endpoint)[=\s]+["']?(https?:\/\/[^\s"']+)/)||t.match(/nz_server["']?\s*[:=]\s*["']?(https?:\/\/[^\s"',]+)/)||t.match(/(https?:\/\/[^\s"']+)/);
+  const tk=t.match(/(?:-t|--token)[=\s]+["']?([A-Za-z0-9_\-]{8,})/)||t.match(/nz_sec["']?\s*[:=]\s*["']?([A-Za-z0-9_\-]{8,})/);
+  if(ep)$('AGENT_ENDPOINT').value=ep[1].replace(/\/$/,'');
+  if(tk)$('AGENT_TOKEN').value=tk[1];
+  $('importMsg').textContent=(ep&&tk)?'已识别服务器地址和密钥':(ep||tk)?'只识别到一部分，请检查':'没识别到，请确认粘贴的是完整安装命令';
+  render();
+}
+$('AGENT_IMPORT').addEventListener('input',importAgent);
+for(const id of FIELDS)$(id).addEventListener('input',render);
+genPasswords();
+</script>
+</body>
+</html>

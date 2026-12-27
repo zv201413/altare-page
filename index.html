@@ -29,12 +29,12 @@ a{color:var(--acc)}
 </style>
 </head>
 <body><div class="wrap">
-<header><h1>🚀 Altare Sandbox 配置生成器</h1><p>Komari 面板 + ttyd + Chrome 远程浏览器<br>填好下面几项，复制生成的 .env 和启动命令粘贴即可，不需要改任何 sh 脚本</p></header>
+<header><h1>🚀 Altare Sandbox 配置生成器</h1><p>GitHub 项目：<a href="https://github.com/zv201413/altare-page">github.com/zv201413/altare-page</a><br>适用模板：<b>Sandbox（Debian 13，root+SSH）</b> · <a href="generic.html">切换到 Generic 版 →</a><br>Komari 面板 + ttyd + Chrome 远程浏览器<br>填好下面几项，复制生成的 .env 和启动命令粘贴即可，不需要改任何 sh 脚本</p></header>
 <div class="warn">所有内容只在你的浏览器本地生成，不会上传。密码和 token 不要分享给任何人，.env 不要上传到 GitHub。</div>
 
 <section class="card"><h2>1. 端口与域名</h2>
-<label>分配端口 ALLOC_PORT <span class="hint">控制台 Network 页查看，只有一个</span></label>
-<input id="ALLOC_PORT" placeholder="例如 25629" inputmode="numeric">
+<label>web 端口 WEB_PORT <span class="hint">Network 页新增分配得到的端口号（SSH 主端口不能用），直映射同号</span></label>
+<input id="WEB_PORT" placeholder="例如 30508" inputmode="numeric">
 <label>面板域名 KOMARI_HOST <span class="hint">Network → Domains 添加，指向上面端口</span></label>
 <input id="KOMARI_HOST" placeholder="yourname-komari.go.tryaltare.ai">
 <label>终端域名 TTYD_HOST</label>
@@ -80,19 +80,19 @@ a{color:var(--acc)}
 <textarea id="envOut" readonly></textarea>
 <p><button onclick="copyText('envOut',this)">复制 .env</button><span class="ok" id="envMsg"></span></p>
 
-</section><section class="card"><h2>启动命令（粘贴到控制台「启动 → 命令与图像」）</h2>
+</section><section class="card"><h2>启动命令（SSH/ttyd 里执行；自启把这一行写进 .sandbox/start.sh）</h2>
 <textarea id="cmdOut" class="cmd" readonly></textarea>
 <p><button onclick="copyText('cmdOut',this)">复制启动命令</button><span class="ok" id="cmdMsg"></span></p>
-<p class="hint">注意：不要填到「启动 → 变量」页。前提：.env / install.sh / start.sh / patch-novnc.py 已上传到容器。</p>
+<p class="hint">前提：.env / install.sh / start.sh / patch-novnc.py 已上传到容器 /root/，首次先 bash /root/install.sh。探针 loop 在 start.sh 内，不用另外写。</p>
 
 </section></div>
 <script>
-const FIELDS=['ALLOC_PORT','KOMARI_HOST','TTYD_HOST','BROWSER_HOST','RESERVED_HOST_1','RESERVED_HOST_2','PANEL_USER','PANEL_PASSWORD','TTYD_USER','TTYD_PASSWORD','VNC_PASSWORD','AGENT_ENDPOINT','AGENT_TOKEN','BROWSER_START_URL','SCREEN_SIZE'];
+const FIELDS=['WEB_PORT','KOMARI_HOST','TTYD_HOST','BROWSER_HOST','RESERVED_HOST_1','RESERVED_HOST_2','PANEL_USER','PANEL_PASSWORD','TTYD_USER','TTYD_PASSWORD','VNC_PASSWORD','AGENT_ENDPOINT','AGENT_TOKEN','BROWSER_START_URL','SCREEN_SIZE'];
 const $=id=>document.getElementById(id);
 function randPw(n=16){const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';const a=new Uint32Array(n);crypto.getRandomValues(a);return[...a].map(x=>c[x%c.length]).join('')}
 function genPasswords(){$('PANEL_PASSWORD').value=randPw();$('TTYD_PASSWORD').value=randPw();$('VNC_PASSWORD').value=randPw(12);render()}
 function valid(id,v){
-  if(id==='ALLOC_PORT')return /^\d{2,5}$/.test(v)&&+v>0&&+v<65536;
+  if(id==='WEB_PORT')return /^\d{2,5}$/.test(v)&&+v>0&&+v<65536;
   if(id.endsWith('_HOST'))return v===''||/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v);
   if(id.endsWith('_PASSWORD'))return v.length>=8&&!/[\s#$`"'\\&;|]/.test(v);
   if(id==='AGENT_ENDPOINT')return v===''||/^https?:\/\/[^\s&]+$/.test(v);
@@ -105,7 +105,7 @@ function render(){
   $('envOut').value=
 `# 唯一需要你改的文件。不要上传到 GitHub。
 # 等号两边不要加空格；值不要加引号；密码不要含空格和特殊字符。
-ALLOC_PORT=${v.ALLOC_PORT}
+WEB_PORT=${v.WEB_PORT}
 KOMARI_HOST=${v.KOMARI_HOST}
 TTYD_HOST=${v.TTYD_HOST}
 BROWSER_HOST=${v.BROWSER_HOST}
@@ -122,7 +122,7 @@ AGENT_TOKEN=${v.AGENT_TOKEN}
 BROWSER_START_URL=${v.BROWSER_START_URL}
 SCREEN_SIZE=${v.SCREEN_SIZE}
 `;
-  $('cmdOut').value='cd /home/container && set -a && . ./.env && set +a && if [ -n "${AGENT_ENDPOINT:-}" ] && [ -n "${AGENT_TOKEN:-}" ]; then ( while true; do if [ -x "$HOME/.local/altare-stack/komari-agent" ]; then "$HOME/.local/altare-stack/komari-agent" -e "$AGENT_ENDPOINT" -t "$AGENT_TOKEN" --cgroup-cpu >> "$HOME/.local/altare-stack/logs/agent.log" 2>&1; fi; sleep 10; done ) & fi && bash /home/container/start.sh; sleep infinity';
+  $('cmdOut').value='bash /root/start.sh';
   $('envMsg').textContent=allOk?'':'有字段格式不对（标红），请修正后再复制';
 }
 async function copyText(id,btn){await navigator.clipboard.writeText($(id).value);const t=btn.textContent;btn.textContent='已复制';setTimeout(()=>btn.textContent=t,1500)}
