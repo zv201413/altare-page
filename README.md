@@ -90,21 +90,11 @@ bash /root/start.sh     # 拉起面板/ttyd/浏览器/Caddy/探针loop
 ```
 看到 `[start] done` 且各服务逐行打印，即启动完成。日志在 `/root/altare-stack/logs/`。
 
-### 6. 自启（实测修正）
-实测：控制台 Startup 显示 `./.sandbox/start.sh`，但重启后服务**不会**自动起来——
-平台入口只在 proot 里开一个 login shell，那个路径相对宿主目录，不是 /root/.sandbox。
-可靠办法是把自启挂到 login shell，在 Console/SSH 里执行：
-```bash
-cat >> /root/.bash_profile <<'EOF'
-
-# altare-stack autostart
-if ! ss -tln 2>/dev/null | grep -q ":30508 "; then
-  nohup bash /root/start.sh >>/root/altare-stack/logs/autostart.log 2>&1 &
-fi
-EOF
-```
-把 30508 换成你的 WEB_PORT。重启后平台拉起 shell 或打开 Console 即自动启动；
-端口已监听时不会重复启动。改完 Power Restart 一次验证域名能打开。
+### 6. 自启（install.sh 自动挂好）
+实测：控制台 Startup 的 `./.sandbox/start.sh` 重启后**不会**拉起服务。
+install.sh 已自动把自启钩子写进 `/root/.bash_profile`（login shell 时若 WEB 端口未监听，
+后台执行 `bash /root/start.sh`），用户不用手动改。钩子端口自动取 .env 的 WEB_PORT。
+Power Restart 一次验证域名能打开即自启成功。
 
 ### 7. 验证清单
 - [ ] 面板域名打开，用 `.env` 管理员账号登录。

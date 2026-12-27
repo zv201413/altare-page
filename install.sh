@@ -114,4 +114,16 @@ TriggerKeys=Control+space
 ShareInputState=All
 EOF
 fc-cache -f >/dev/null 2>&1 || true
+# 自启钩子：平台 ./.sandbox/start.sh 不会拉起服务，挂 login shell
+WP=$(grep -E "^WEB_PORT=" /root/.env 2>/dev/null | cut -d= -f2); WP=${WP:-30508}
+if ! grep -q "altare-stack autostart" /root/.bash_profile 2>/dev/null; then
+  cat >> /root/.bash_profile <<EOF2
+
+# altare-stack autostart
+if ! ss -tln 2>/dev/null | grep -q ":$WP "; then
+  nohup bash /root/start.sh >>/root/altare-stack/logs/autostart.log 2>&1 &
+fi
+EOF2
+  log "autostart hook written to /root/.bash_profile (port $WP)"
+fi
 log "install done"
