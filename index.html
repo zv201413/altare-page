@@ -29,7 +29,7 @@ a{color:var(--acc)}
 </style>
 </head>
 <body><div class="wrap">
-<header><h1>🚀 Altare Sandbox 配置生成器</h1><p>GitHub 项目：<a href="https://github.com/zv201413/altare-page">github.com/zv201413/altare-page</a><br>适用模板：<b>Sandbox（Debian 13，root+SSH）</b> · <a href="generic.html">切换到 Generic 版 →</a><br>Komari 面板 + ttyd + Chrome 远程浏览器<br>填好下面几项，复制生成的 .env 和启动命令粘贴即可，不需要改任何 sh 脚本</p></header>
+<header><h1>🚀 Altare Sandbox 配置生成器</h1><p>GitHub 项目：<a href="https://github.com/zv201413/altare-page">github.com/zv201413/altare-page</a><br>适用模板：<b>Sandbox（Debian 13，root+SSH）</b> · <a href="generic.html">切换到 Generic 版 →</a><br>Komari 面板 + ttyd + Chrome 远程浏览器<br>填好下面几项，复制生成的 .env 和执行命令粘贴即可，不需要改任何 sh 脚本</p></header>
 <div class="warn">所有内容只在你的浏览器本地生成，不会上传。密码和 token 不要分享给任何人，.env 不要上传到 GitHub。</div>
 
 <section class="card"><h2>1. 端口与域名</h2>
@@ -80,7 +80,7 @@ a{color:var(--acc)}
 <textarea id="envOut" readonly></textarea>
 <p><button onclick="copyText('envOut',this)">复制 .env</button><span class="ok" id="envMsg"></span></p>
 
-</section><section class="card"><h2>启动命令（SSH/ttyd 里执行；自启把这一行写进 .sandbox/start.sh）</h2>
+</section><section class="card"><h2>执行命令（Console/SSH 里粘贴执行；控制台 Startup 的 ./.sandbox/start.sh 是平台固定项，不要改）</h2>
 <textarea id="cmdOut" class="cmd" readonly></textarea>
 <p><button onclick="copyText('cmdOut',this)">复制启动命令</button><span class="ok" id="cmdMsg"></span></p>
 <p class="hint">前提：.env / install.sh / start.sh / patch-novnc.py 已上传到容器 /root/，首次先 bash /root/install.sh。探针 loop 在 start.sh 内，不用另外写。</p>
