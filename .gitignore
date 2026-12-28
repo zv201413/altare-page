@@ -1,0 +1,11 @@
+.env
+*.env
+!/.env
+!/.env.example
+logs/
+
+# 本地诊断笔记，不上传
+/docs/原理.md
+__pycache__/
+*.pyc
+.~*
